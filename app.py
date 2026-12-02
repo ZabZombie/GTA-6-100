@@ -3,13 +3,13 @@ GTA 6 — True 100% Master Completion Companion (v2.0)
 Desktop Application built with CustomTkinter.
 
 v2.0 Features:
+  - Welcome & Complete Instructional Guide Tab (with PayPal support link)
   - Chronological Mission Cutoff Dropdown (17 stages across Ch. 1–5 + Post-Credits)
   - Expanded Time-of-Day Dropdown (All Times, Day, Evening ~6 PM, Night, Late Night 12–3 AM, Story, Anytime)
   - Protagonist Character Tags & Filter (Jason Only, Lucia Only, Jason Preferred, Lucia Preferred, Both Together)
-  - Interactive Leonida Map & Pin Overlay (Zoom/Pan, Sweep Route Optimizer, Pin Reposition, Custom Map Loader)
   - Built-In Database Editor & Community Pack Import/Export (.json)
   - Custom Theme Presets (Vice Sunset Dark, Leonida Keys Light, High-Contrast Mode, Midnight Stealth)
-  - Adjustable Font Scaling (90%–130%) & Optional Synthesized Audio Chimes
+  - Adjustable Font Scaling (90%–130%)
   - Persistent Checkable Checklists & Portable Save/Load Profile System
 """
 
@@ -24,7 +24,6 @@ from typing import Any
 import customtkinter as ctk
 
 from editor_dialogs import ItemEditorDialog, SettingsDialog
-from map_view import LeonidaMapPanel
 from profile_manager import (
     ProfileManager,
     compute_stats,
@@ -39,10 +38,8 @@ from profile_manager import (
     import_database_pack,
     load_database,
     reset_database_to_bundled,
-    update_item_coords,
     upsert_database_item,
 )
-from sound_fx import SoundFX
 from themes import (
     CHARACTER_BADGE_COLORS,
     CHARACTER_BADGE_COLORS_LIGHT,
@@ -90,7 +87,6 @@ PAYPAL_DONATE_URL = (
 ALL_TAB_NAMES = (
     "Welcome & Guide",
     "Free Roam Checklist",
-    "Interactive Leonida Map",
     "Official 35-Item Index",
     "15-Slot Save Architecture",
     "Master Database & Missables Audit",
@@ -115,7 +111,6 @@ class GTA6CompanionApp(ctk.CTk):
         self.theme_name = self.ui_settings.get("theme_name", "Vice Sunset Dark")
         self.theme = get_theme(self.theme_name)
         self.font_scale = self.ui_settings.get("font_scale", "Normal (100%)")
-        self.sfx = SoundFX(enabled=bool(self.ui_settings.get("sound_enabled", True)))
 
         ctk.set_appearance_mode(self.theme["appearance"])
         ctk.set_default_color_theme("blue")
@@ -193,7 +188,7 @@ class GTA6CompanionApp(ctk.CTk):
 
         ctk.CTkLabel(
             brand_frame,
-            text="Cutoffs • Interactive Leonida Map • Jason/Lucia Tags • Custom Database & Themes",
+            text="Cutoffs • Time-of-Day Sweeps • Jason/Lucia Tags • Custom Database & Themes",
             font=ctk.CTkFont(size=self._fs(11)),
             text_color=t["text_secondary"],
         ).pack(anchor="w")
@@ -323,14 +318,12 @@ class GTA6CompanionApp(ctk.CTk):
 
         self.tab_welcome = self.tabview.add("Welcome & Guide")
         self.tab_freeroam = self.tabview.add("Free Roam Checklist")
-        self.tab_map = self.tabview.add("Interactive Leonida Map")
         self.tab_official = self.tabview.add("Official 35-Item Index")
         self.tab_slots = self.tabview.add("15-Slot Save Architecture")
         self.tab_audit = self.tabview.add("Master Database & Missables Audit")
 
         self._build_welcome_tab()
         self._build_freeroam_tab()
-        self._build_map_tab()
         self._build_official_tab()
         self._build_slots_tab()
         self._build_audit_tab()
@@ -342,7 +335,6 @@ class GTA6CompanionApp(ctk.CTk):
     def _open_paypal_donate(self) -> None:
         try:
             webbrowser.open(PAYPAL_DONATE_URL)
-            self.sfx.play("missable")
             self.save_status_label.configure(
                 text="● Opened PayPal donation page in browser — thank you for your support!",
                 text_color=self.theme["accent_amber"],
@@ -355,7 +347,6 @@ class GTA6CompanionApp(ctk.CTk):
             self.clipboard_clear()
             self.clipboard_append(PAYPAL_DONATE_URL)
             self.update()
-            self.sfx.play("save")
             self.save_status_label.configure(
                 text="● PayPal donation link copied to clipboard!",
                 text_color=self.theme["accent_teal"],
@@ -411,11 +402,10 @@ class GTA6CompanionApp(ctk.CTk):
         ctk.CTkLabel(
             d_inner,
             text=(
-                "Countless hours of research, spoiler-free route architecture, and AI-assisted craftsmanship went into "
+                "Countless hours of research, spoiler-free architecture, and AI-assisted craftsmanship went into "
                 "building this free GTA 6 companion so it flows as organically and dynamically as the game itself. "
                 "If this guide saves you from missing even one permanent trophy, unique weapon, secret encounter, or "
-                "best-ending requirement in Leonida, please consider leaving a tip via PayPal — every contribution "
-                "directly supports future PC-launch updates, expanded map pins, sub-checklists, and community packs!"
+                "best-ending requirement in Leonida, please consider leaving a tip via PayPal!"
             ),
             font=ctk.CTkFont(size=self._fs(12)),
             text_color=t["text_body"],
@@ -480,9 +470,9 @@ class GTA6CompanionApp(ctk.CTk):
 
         qbtn = dict(height=34, corner_radius=7, font=ctk.CTkFont(size=self._fs(12), weight="bold"))
         ctk.CTkButton(lb_in, text="▶ Open Free Roam Checklist", fg_color=t["accent_pink"], hover_color="#D92373", text_color="#FFFFFF", command=lambda: self._jump_to_tab("Free Roam Checklist"), **qbtn).pack(side="left", padx=4)
-        ctk.CTkButton(lb_in, text="Explore Leonida Map", fg_color=t["btn_save"], hover_color=t["accent_teal"], text_color="#FFFFFF", command=lambda: self._jump_to_tab("Interactive Leonida Map"), **qbtn).pack(side="left", padx=4)
-        ctk.CTkButton(lb_in, text="Official 35-Item Index", fg_color=t["btn_neutral"], hover_color=t["btn_neutral_hover"], text_color=t["text_primary"], command=lambda: self._jump_to_tab("Official 35-Item Index"), **qbtn).pack(side="left", padx=4)
+        ctk.CTkButton(lb_in, text="Official 35-Item Index", fg_color=t["btn_save"], hover_color=t["accent_teal"], text_color="#FFFFFF", command=lambda: self._jump_to_tab("Official 35-Item Index"), **qbtn).pack(side="left", padx=4)
         ctk.CTkButton(lb_in, text="15-Slot Save Architecture", fg_color=t["btn_neutral"], hover_color=t["btn_neutral_hover"], text_color=t["text_primary"], command=lambda: self._jump_to_tab("15-Slot Save Architecture"), **qbtn).pack(side="left", padx=4)
+        ctk.CTkButton(lb_in, text="Missables Audit & DB", fg_color=t["btn_neutral"], hover_color=t["btn_neutral_hover"], text_color=t["text_primary"], command=lambda: self._jump_to_tab("Master Database & Missables Audit"), **qbtn).pack(side="left", padx=4)
         ctk.CTkButton(lb_in, text="⚙ Theme & Font Settings", fg_color=t["btn_neutral"], hover_color=t["accent_teal"], text_color=t["text_primary"], command=self._open_settings_dialog, **qbtn).pack(side="right", padx=4)
 
         # Helper to build sleek instructional cards
@@ -628,18 +618,12 @@ class GTA6CompanionApp(ctk.CTk):
         )
 
         # ---------------------------------------------------------------------
-        # 6. POWER FEATURES: MAP, PROFILES, DATABASE EDITOR & ACCESSIBILITY
+        # 6. POWER FEATURES: PROFILES, DATABASE EDITOR & ACCESSIBILITY
         # ---------------------------------------------------------------------
         add_guide_card(
             "4. MASTERING THE POWER FEATURES",
             t["accent_indigo"],
             [
-                (
-                    "Interactive Leonida Map & Sweep Route Optimizer",
-                    "Switch to the 'Interactive Leonida Map' tab to see every item in your current Mission + Time of Day window plotted across Leonida. "
-                    "Scroll to zoom, drag to pan, click any pin to inspect & check it off directly, or toggle 'Show Sweep Route' for an optimal nearest-neighbor path. "
-                    "You can even click 'Move Pin on Map' to fine-tune pin locations or click 'Load Custom Map...' to drop in an official hi-res map image once GTA 6 releases!",
-                ),
                 (
                     "Multi-Profile Tracking & Progress Reports",
                     "Run multiple playthroughs (e.g., 'Main Clean Pro Run' and 'Psycho Chaos Run') using the top-right Profile controls: New, Switch, Save, Save As, Load, "
@@ -647,13 +631,18 @@ class GTA6CompanionApp(ctk.CTk):
                 ),
                 (
                     "Built-In Database Editor & Community Patch Packs (.json)",
-                    "Discover a new secret after launch? Click '+ Add Item' or 'Edit' on any card/pin to add or update entries — saved automatically to gta6_database.json "
+                    "Discover a new secret after launch? Click '+ Add Item' or 'Edit' on any checklist card to add or update entries — saved automatically to gta6_database.json "
                     "without touching your checkmarks. In 'Master Database & Missables Audit', use 'Export Custom Pack' and 'Import Pack (.json)' to share updates with friends!",
                 ),
                 (
-                    "Themes, Font Scaling & Audio Chimes (⚙ Settings)",
-                    "Click '⚙ Settings' in the top bar anytime to switch between 4 themes (Vice Sunset Dark, Leonida Keys Light, High-Contrast Mode, Midnight Stealth), "
-                    "scale fonts from 90% to 130%, and toggle subtle audio chimes when checking off items or clearing a cutoff window.",
+                    "Protagonist Character Filter (Jason / Lucia / Both Together)",
+                    "Use the Character dropdown on the Free Roam Checklist to isolate Jason Only, Lucia Only, Jason Preferred, Lucia Preferred, or Both Together activities — "
+                    "making it effortless to switch protagonists before heading out on a sweep.",
+                ),
+                (
+                    "Themes & Font Scaling (⚙ Settings)",
+                    "Click '⚙ Settings' in the top bar anytime to switch between 4 themes (Vice Sunset Dark, Leonida Keys Light, High-Contrast Mode, Midnight Stealth) "
+                    "and scale fonts from 90% to 130% for comfortable reading on any screen.",
                 ),
             ],
         )
@@ -882,23 +871,7 @@ class GTA6CompanionApp(ctk.CTk):
         self.freeroam_scroll.pack(fill="both", expand=True, padx=4, pady=(0, 4))
 
     # =========================================================================
-    # TAB 2: INTERACTIVE LEONIDA MAP
-    # =========================================================================
-    def _build_map_tab(self) -> None:
-        self.map_panel = LeonidaMapPanel(
-            self.tab_map,
-            theme=self.theme,
-            font_scale=self.font_scale,
-            custom_map_path=self.ui_settings.get("custom_map_path", ""),
-            on_toggle_check=lambda iid, checked: self._set_item_checked(iid, checked, source_tab="map"),
-            on_edit_item=self._open_edit_item_dialog,
-            on_move_pin=self._on_move_map_pin,
-            on_change_custom_map=self._on_change_custom_map,
-        )
-        self.map_panel.pack(fill="both", expand=True)
-
-    # =========================================================================
-    # TAB 3: OFFICIAL 35-ITEM INDEX
+    # TAB 2: OFFICIAL 35-ITEM INDEX
     # =========================================================================
     def _build_official_tab(self) -> None:
         t = self.theme
@@ -1030,14 +1003,7 @@ class GTA6CompanionApp(ctk.CTk):
             ui_settings=self.ui_settings,
             theme=self.theme,
             on_apply=self._apply_ui_settings,
-            on_test_sound=self._test_sound_preview,
         )
-
-    def _test_sound_preview(self, cue: str) -> None:
-        prev = self.sfx.enabled
-        self.sfx.enabled = True
-        self.sfx.play(cue)
-        self.sfx.enabled = prev
 
     def _apply_ui_settings(self, new_settings: dict[str, Any]) -> None:
         self._capture_ui_to_profile()
@@ -1047,32 +1013,20 @@ class GTA6CompanionApp(ctk.CTk):
             new_settings["theme_name"] != self.theme_name
             or new_settings["font_scale"] != self.font_scale
         )
-        map_changed = new_settings.get("custom_map_path", "") != self.ui_settings.get("custom_map_path", "")
 
         self.ui_settings = dict(new_settings)
         self.profile_mgr.save_ui_settings(self.ui_settings)
         self.theme_name = self.ui_settings["theme_name"]
         self.theme = get_theme(self.theme_name)
         self.font_scale = self.ui_settings["font_scale"]
-        self.sfx.enabled = bool(self.ui_settings.get("sound_enabled", True))
 
         if theme_changed:
             self._build_root_shell()
             self._apply_profile_to_ui()
             self.tabview.set(active_tab)
             self._refresh_all_views()
-        elif map_changed:
-            self.map_panel.reload_map_image(self.ui_settings.get("custom_map_path", ""))
 
-        self.sfx.play("save")
         self.save_status_label.configure(text=f"● Applied theme: {self.theme_name} ({self.font_scale})", text_color=self.theme["accent_teal"])
-
-    def _on_change_custom_map(self, fp: str) -> None:
-        self.ui_settings["custom_map_path"] = fp
-        self.profile_mgr.save_ui_settings(self.ui_settings)
-        self.map_panel.reload_map_image(fp)
-        self.sfx.play("save")
-        self.save_status_label.configure(text=f"● Loaded custom map: {Path(fp).name}", text_color=self.theme["accent_teal"])
 
     def _open_add_item_dialog(self) -> None:
         stage = self._current_mission()["stage"]
@@ -1098,7 +1052,6 @@ class GTA6CompanionApp(ctk.CTk):
 
     def _on_database_item_saved(self, item_data: dict[str, Any], bucket: str) -> None:
         _, created = upsert_database_item(self.db, item_data, bucket=bucket, db_save_path=self._db_override_save_path)
-        self.sfx.play("save")
         self._refresh_all_views()
         action = "Added" if created else "Updated"
         self.save_status_label.configure(text=f"● {action} database item: {item_data['title']}", text_color=self.theme["accent_green"])
@@ -1109,12 +1062,6 @@ class GTA6CompanionApp(ctk.CTk):
             self._maybe_autosave("Deleted item")
             self._refresh_all_views()
 
-    def _on_move_map_pin(self, item_id: str, nx: float, ny: float) -> None:
-        if update_item_coords(self.db, item_id, nx, ny, db_save_path=self._db_override_save_path):
-            self.sfx.play("save")
-            self._render_map_tab()
-            self.save_status_label.configure(text=f"● Saved new pin coords ({nx:.3f}, {ny:.3f})", text_color=self.theme["accent_teal"])
-
     def _on_import_pack(self) -> None:
         fp = filedialog.askopenfilename(
             title="Import GTA 6 Database / Community Patch Pack (.json)",
@@ -1124,7 +1071,6 @@ class GTA6CompanionApp(ctk.CTk):
             return
         try:
             added, updated = import_database_pack(self.db, Path(fp), db_save_path=self._db_override_save_path)
-            self.sfx.play("cutoff_clear" if (added or updated) else "save")
             self._refresh_all_views()
             messagebox.showinfo(
                 "Pack Imported",
@@ -1144,7 +1090,6 @@ class GTA6CompanionApp(ctk.CTk):
         if not fp:
             return
         out, count = export_database_pack(self.db, Path(fp), custom_only=custom_only)
-        self.sfx.play("save")
         messagebox.showinfo("Export Complete", f"Exported {count} item(s) to:\n{out}")
 
     def _on_reset_database(self) -> None:
@@ -1155,7 +1100,6 @@ class GTA6CompanionApp(ctk.CTk):
             return
         self.db = reset_database_to_bundled(self._db_override_save_path)
         self._refresh_all_views()
-        self.sfx.play("save")
         self.save_status_label.configure(text="● Restored default guide database", text_color=self.theme["accent_amber"])
 
     # =========================================================================
@@ -1226,7 +1170,6 @@ class GTA6CompanionApp(ctk.CTk):
                 self.current_profile_path = path
                 self._apply_profile_to_ui()
                 self._refresh_all_views()
-                self.sfx.play("save")
                 self.save_status_label.configure(text=f"● Loaded profile: {name}", text_color=self.theme["accent_teal"])
                 return
 
@@ -1245,14 +1188,12 @@ class GTA6CompanionApp(ctk.CTk):
         self.current_profile_path = new_path
         self._apply_profile_to_ui()
         self._refresh_all_views()
-        self.sfx.play("save")
         self.save_status_label.configure(text=f"● Created profile: {name}", text_color=self.theme["accent_green"])
 
     def _on_save_profile(self) -> None:
         self._capture_ui_to_profile()
         self.current_profile_path = self.profile_mgr.save_profile(self.profile, self.current_profile_path)
         self._refresh_profile_dropdown()
-        self.sfx.play("save")
         self.save_status_label.configure(text=f"● Saved to {self.current_profile_path.name}", text_color=self.theme["accent_green"])
 
     def _on_save_as_profile(self) -> None:
@@ -1270,7 +1211,6 @@ class GTA6CompanionApp(ctk.CTk):
         self.profile["profile_name"] = p.stem.replace("_", " ")
         self.current_profile_path = self.profile_mgr.save_profile(self.profile, p)
         self._refresh_profile_dropdown()
-        self.sfx.play("save")
         self.save_status_label.configure(text=f"● Saved as {p.name}", text_color=self.theme["accent_green"])
 
     def _on_load_profile_file(self) -> None:
@@ -1287,7 +1227,6 @@ class GTA6CompanionApp(ctk.CTk):
             self.current_profile_path = p
             self._apply_profile_to_ui()
             self._refresh_all_views()
-            self.sfx.play("save")
             self.save_status_label.configure(text=f"● Loaded {p.name}", text_color=self.theme["accent_teal"])
         except Exception as exc:
             messagebox.showerror("Load Profile Error", f"Could not load profile:\n{exc}")
@@ -1305,7 +1244,6 @@ class GTA6CompanionApp(ctk.CTk):
         if not file_path:
             return
         out = self.profile_mgr.export_summary_text(self.db, self.profile, Path(file_path))
-        self.sfx.play("save")
         self.save_status_label.configure(text=f"● Exported {out.name}", text_color=self.theme["accent_teal"])
         messagebox.showinfo("Report Exported", f"Completion report saved to:\n{out}")
 
@@ -1340,13 +1278,10 @@ class GTA6CompanionApp(ctk.CTk):
     def _render_tab_by_name(self, tab_name: str) -> None:
         self._dirty_tabs.discard(tab_name)
         if tab_name == "Welcome & Guide":
-            # Ensure banner/freeroam data stays primed
             self._last_freeroam_items = self._current_filtered_items()
             self._update_banner(self._last_freeroam_items)
         elif tab_name == "Free Roam Checklist":
             self._render_freeroam_tab()
-        elif tab_name == "Interactive Leonida Map":
-            self._render_map_tab()
         elif tab_name == "Official 35-Item Index":
             self._render_official_tab()
         elif tab_name == "15-Slot Save Architecture":
@@ -1359,28 +1294,11 @@ class GTA6CompanionApp(ctk.CTk):
         self._render_tab_by_name(self.tabview.get())
 
     def _set_item_checked(self, item_id: str, is_checked: bool, source_tab: str = "freeroam") -> None:
-        mission = self._current_mission()
-        stage = mission["stage"]
-        prev_lc = len(get_missables_audit(self.db, stage, self.profile["checked_items"])["last_chance"])
-
         checked = self.profile["checked_items"]
         if is_checked:
             checked[item_id] = True
         else:
             checked.pop(item_id, None)
-
-        # Smart Audio Feedback (Item #9)
-        if is_checked:
-            new_lc = len(get_missables_audit(self.db, stage, checked)["last_chance"])
-            item_obj = next((x for x in self.db["checklist_items"] if x["id"] == item_id), None)
-            if prev_lc > 0 and new_lc == 0:
-                self.sfx.play("cutoff_clear")
-            elif item_obj and item_obj.get("is_missable"):
-                self.sfx.play("missable")
-            else:
-                self.sfx.play("check")
-        else:
-            self.sfx.play("uncheck")
 
         self._maybe_autosave("Progress saved")
         self._update_header_stats()
@@ -1388,7 +1306,6 @@ class GTA6CompanionApp(ctk.CTk):
 
         tab_map = {
             "freeroam": "Free Roam Checklist",
-            "map": "Interactive Leonida Map",
             "official": "Official 35-Item Index",
             "slots": "15-Slot Save Architecture",
             "audit": "Master Database & Missables Audit",
@@ -1400,8 +1317,6 @@ class GTA6CompanionApp(ctk.CTk):
 
         if source_tab == "freeroam" and self.hide_completed_var.get():
             self._render_freeroam_tab()
-        elif source_tab == "map":
-            self._render_map_tab()
         elif source_tab == "official" and self._official_hide_done_var.get():
             self._render_official_tab()
         elif source_tab == "audit":
@@ -1414,12 +1329,8 @@ class GTA6CompanionApp(ctk.CTk):
         self.profile["item_counters"][item_id] = clamped
         if max_val > 0 and clamped >= max_val:
             self.profile["checked_items"][item_id] = True
-            self.sfx.play("missable")
         elif max_val > 0 and clamped < max_val and self.profile["checked_items"].get(item_id):
             self.profile["checked_items"].pop(item_id, None)
-            self.sfx.play("uncheck")
-        else:
-            self.sfx.play("check")
         self._maybe_autosave("Counter saved")
         self._update_header_stats()
         self._mark_all_tabs_dirty_and_render_active()
@@ -1581,12 +1492,6 @@ class GTA6CompanionApp(ctk.CTk):
                 last_region = it["region"]
                 self._add_section_divider(self.freeroam_scroll, f"REGION: {last_region.upper()}", t["accent_teal"])
             self._build_item_card(self.freeroam_scroll, it, stage, source_tab="freeroam")
-
-    def _render_map_tab(self) -> None:
-        mission = self._current_mission()
-        items = self._current_filtered_items()
-        self._last_freeroam_items = items
-        self.map_panel.set_data(items, self.profile["checked_items"], mission["stage"])
 
     def _add_section_divider(self, parent: ctk.CTkBaseClass, text: str, color: str) -> None:
         hdr = ctk.CTkFrame(parent, fg_color="transparent")

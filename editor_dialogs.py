@@ -1,20 +1,18 @@
 """
 Modal Dialogs for GTA 6 True 100% Companion (v2.0):
-  - ItemEditorDialog: Add or edit any checklist/database item (with Character Tags & Map Coords)
-  - SettingsDialog: Theme Presets, Font Scaling, Audio Chimes & Custom Map Image
+  - ItemEditorDialog: Add or edit any checklist/database item (with Character Tags)
+  - SettingsDialog: Theme Presets & Font Scaling
 """
 
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import filedialog, messagebox
-from pathlib import Path
+from tkinter import messagebox
 from typing import Any, Callable
 
 import customtkinter as ctk
 
-from map_generator import REGION_ANCHORS, assign_pin_coords
-from profile_manager import make_custom_item_id
+from profile_manager import KNOWN_REGIONS, make_custom_item_id
 from themes import FONT_SCALE_OPTIONS, THEME_NAMES, scale_font
 
 
@@ -121,7 +119,7 @@ class ItemEditorDialog(ctk.CTkToplevel):
         col2 = ctk.CTkFrame(row_a, fg_color="transparent")
         col2.pack(side="left", fill="x", expand=True, padx=(0, 8))
         add_label(col2, "Region")
-        all_regions = sorted(set(REGION_ANCHORS.keys()) | {it["region"] for it in db["checklist_items"]})
+        all_regions = sorted(set(KNOWN_REGIONS) | {it["region"] for it in db["checklist_items"]})
         self.region_var = tk.StringVar(value=existing_item["region"] if is_edit else "Key Lento")
         ctk.CTkComboBox(col2, variable=self.region_var, values=all_regions, fg_color=theme["bg_card"], button_color=theme["btn_neutral"]).pack(fill="x")
 
@@ -213,7 +211,7 @@ class ItemEditorDialog(ctk.CTkToplevel):
         self.psycho_var = tk.StringVar(value=existing_item.get("psycho_outcome", "") if is_edit else "")
         ctk.CTkEntry(p2, textvariable=self.psycho_var, height=30, fg_color=theme["bg_card"], border_color=theme["border_subtle"]).pack(fill="x")
 
-        # Reward, Progress Max, Map X/Y
+        # Reward & Progress Max
         row_d = ctk.CTkFrame(scroll, fg_color="transparent")
         row_d.pack(fill="x", padx=10, pady=4)
 
@@ -224,22 +222,10 @@ class ItemEditorDialog(ctk.CTkToplevel):
         ctk.CTkEntry(d1, textvariable=self.reward_var, height=30, fg_color=theme["bg_card"], border_color=theme["border_subtle"]).pack(fill="x")
 
         d2 = ctk.CTkFrame(row_d, fg_color="transparent")
-        d2.pack(side="left", padx=(0, 8))
+        d2.pack(side="left")
         add_label(d2, "Max Counter (0=None)")
         self.pmax_var = tk.StringVar(value=str(existing_item.get("progress_max", 0)) if is_edit else "0")
-        ctk.CTkEntry(d2, textvariable=self.pmax_var, width=90, height=30, fg_color=theme["bg_card"], border_color=theme["border_subtle"]).pack()
-
-        d3 = ctk.CTkFrame(row_d, fg_color="transparent")
-        d3.pack(side="left", padx=(0, 6))
-        add_label(d3, "Map X (0–1)")
-        self.mx_var = tk.StringVar(value=f"{existing_item.get('map_x', 0.5):.3f}" if is_edit and existing_item.get("map_x") is not None else "")
-        ctk.CTkEntry(d3, textvariable=self.mx_var, width=78, height=30, placeholder_text="Auto", fg_color=theme["bg_card"], border_color=theme["border_subtle"]).pack()
-
-        d4 = ctk.CTkFrame(row_d, fg_color="transparent")
-        d4.pack(side="left")
-        add_label(d4, "Map Y (0–1)")
-        self.my_var = tk.StringVar(value=f"{existing_item.get('map_y', 0.5):.3f}" if is_edit and existing_item.get("map_y") is not None else "")
-        ctk.CTkEntry(d4, textvariable=self.my_var, width=78, height=30, placeholder_text="Auto", fg_color=theme["bg_card"], border_color=theme["border_subtle"]).pack()
+        ctk.CTkEntry(d2, textvariable=self.pmax_var, width=110, height=30, fg_color=theme["bg_card"], border_color=theme["border_subtle"]).pack()
 
         # Footer action buttons
         foot = ctk.CTkFrame(self, fg_color="transparent")
@@ -300,14 +286,6 @@ class ItemEditorDialog(ctk.CTkToplevel):
             pmax = 0
 
         region = self.region_var.get().strip() or "Statewide"
-        try:
-            mx = float(self.mx_var.get().strip())
-            my = float(self.my_var.get().strip())
-            mx = max(0.01, min(0.99, mx))
-            my = max(0.01, min(0.99, my))
-        except ValueError:
-            mx, my = assign_pin_coords(region, 0, 1)
-
         pr_val = int(self.psycho_rating_var.get()[0])
         ctag = self.char_tag_var.get()
         if ctag == "Any":
@@ -339,8 +317,6 @@ class ItemEditorDialog(ctk.CTkToplevel):
             "unavailable_stages": self.existing.get("unavailable_stages", []) if self.existing else [],
             "character_tag": ctag,
             "character_note": self.char_note_var.get().strip(),
-            "map_x": round(mx, 4),
-            "map_y": round(my, 4),
             "is_custom": True,
         }
         self.on_save(payload, bucket)
@@ -348,7 +324,7 @@ class ItemEditorDialog(ctk.CTkToplevel):
 
 
 class SettingsDialog(ctk.CTkToplevel):
-    """Themes, Accessibility Font Scaling, Audio Chimes & Custom Map Image settings."""
+    """Themes & Accessibility Font Scaling settings."""
 
     def __init__(
         self,
@@ -356,15 +332,13 @@ class SettingsDialog(ctk.CTkToplevel):
         ui_settings: dict[str, Any],
         theme: dict[str, Any],
         on_apply: Callable[[dict[str, Any]], None],
-        on_test_sound: Callable[[str], None],
     ):
         super().__init__(parent)
         self.on_apply = on_apply
-        self.on_test_sound = on_test_sound
         self.settings = dict(ui_settings)
 
-        self.title("Appearance, Accessibility & Audio Settings")
-        self.geometry("540x480")
+        self.title("Appearance & Accessibility Settings")
+        self.geometry("500x300")
         self.resizable(False, False)
         self.configure(fg_color=theme["bg_dark"])
         self.transient(parent)
@@ -375,7 +349,7 @@ class SettingsDialog(ctk.CTkToplevel):
 
         ctk.CTkLabel(
             panel,
-            text="THEMES, ACCESSIBILITY & AUDIO",
+            text="THEMES & ACCESSIBILITY",
             font=ctk.CTkFont(size=16, weight="bold"),
             text_color=theme["accent_pink"],
         ).pack(anchor="w", padx=16, pady=(14, 10))
@@ -386,7 +360,7 @@ class SettingsDialog(ctk.CTkToplevel):
         ctk.CTkOptionMenu(
             panel, variable=self.theme_var, values=THEME_NAMES,
             height=34, fg_color=theme["bg_card"], button_color=theme["accent_pink"],
-        ).pack(fill="x", padx=16, pady=(0, 10))
+        ).pack(fill="x", padx=16, pady=(0, 12))
 
         # Font Scaling
         ctk.CTkLabel(panel, text="Font Scaling (Accessibility)", font=ctk.CTkFont(size=12, weight="bold"), text_color=theme["text_secondary"]).pack(anchor="w", padx=16, pady=(4, 2))
@@ -394,43 +368,7 @@ class SettingsDialog(ctk.CTkToplevel):
         ctk.CTkOptionMenu(
             panel, variable=self.font_var, values=list(FONT_SCALE_OPTIONS.keys()),
             height=34, fg_color=theme["bg_card"], button_color=theme["accent_teal"],
-        ).pack(fill="x", padx=16, pady=(0, 12))
-
-        # Audio Notifications
-        self.sound_var = tk.BooleanVar(value=bool(self.settings.get("sound_enabled", True)))
-        ctk.CTkCheckBox(
-            panel,
-            text="Enable Audio Chimes (Checkoff, Missable Secured & Cutoff Cleared)",
-            variable=self.sound_var,
-            fg_color=theme["accent_teal"],
-            font=ctk.CTkFont(size=12, weight="bold"),
-        ).pack(anchor="w", padx=16, pady=(4, 6))
-
-        snd_row = ctk.CTkFrame(panel, fg_color="transparent")
-        snd_row.pack(fill="x", padx=16, pady=(0, 12))
-        ctk.CTkButton(
-            snd_row, text="Test Missable Chime", width=150, height=28,
-            fg_color=theme["btn_neutral"], hover_color=theme["accent_pink"],
-            command=lambda: self.on_test_sound("missable"),
-        ).pack(side="left", padx=(0, 8))
-        ctk.CTkButton(
-            snd_row, text="Test Cutoff Fanfare", width=150, height=28,
-            fg_color=theme["btn_neutral"], hover_color=theme["accent_teal"],
-            command=lambda: self.on_test_sound("cutoff_clear"),
-        ).pack(side="left")
-
-        # Custom Map Image
-        ctk.CTkLabel(panel, text="Interactive Map Background Image", font=ctk.CTkFont(size=12, weight="bold"), text_color=theme["text_secondary"]).pack(anchor="w", padx=16, pady=(4, 2))
-        self.map_path_var = tk.StringVar(value=self.settings.get("custom_map_path", ""))
-        m_row = ctk.CTkFrame(panel, fg_color="transparent")
-        m_row.pack(fill="x", padx=16, pady=(0, 6))
-        ctk.CTkEntry(
-            m_row, textvariable=self.map_path_var,
-            placeholder_text="Default Built-In Leonida Atlas",
-            height=30, fg_color=theme["bg_card"], border_color=theme["border_subtle"],
-        ).pack(side="left", fill="x", expand=True, padx=(0, 6))
-        ctk.CTkButton(m_row, text="Browse", width=74, height=30, fg_color=theme["btn_neutral"], command=self._browse_map).pack(side="left", padx=(0, 4))
-        ctk.CTkButton(m_row, text="Reset", width=62, height=30, fg_color="#591522", command=lambda: self.map_path_var.set("")).pack(side="left")
+        ).pack(fill="x", padx=16, pady=(0, 14))
 
         # Apply / Cancel
         foot = ctk.CTkFrame(panel, fg_color="transparent")
@@ -443,21 +381,10 @@ class SettingsDialog(ctk.CTkToplevel):
             command=self._apply,
         ).pack(side="right")
 
-    def _browse_map(self) -> None:
-        fp = filedialog.askopenfilename(
-            title="Select Custom Leonida Map Image",
-            filetypes=[("Image Files", "*.png *.jpg *.jpeg *.webp *.bmp"), ("All Files", "*.*")],
-            parent=self,
-        )
-        if fp:
-            self.map_path_var.set(fp)
-
     def _apply(self) -> None:
         new_settings = {
             "theme_name": self.theme_var.get(),
             "font_scale": self.font_var.get(),
-            "sound_enabled": bool(self.sound_var.get()),
-            "custom_map_path": self.map_path_var.get().strip(),
         }
         self.on_apply(new_settings)
         self.destroy()

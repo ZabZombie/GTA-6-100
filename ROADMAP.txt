@@ -4,39 +4,29 @@ Implemented Features & PC-Launch Future Roadmap
 ================================================================================
 
 --------------------------------------------------------------------------------
-NEWLY IMPLEMENTED IN v2.0 (COMPLETED!)
+IMPLEMENTED IN v2.0 (COMPLETED!)
 --------------------------------------------------------------------------------
-[DONE] #1 — INTERACTIVE LEONIDA MAP & PIN OVERLAY
-  • Dedicated "Interactive Leonida Map" tab featuring a stylized, zoomable &
-    click-drag pannable State of Leonida Atlas.
-  • Plots every item matching your active Last Completed Mission, Time of Day,
-    Character, Region, and Category filters as color-coded pins (with [J], [L],
-    and [B] protagonist markers!).
-  • Toggle "Show Sweep Route" for a nearest-neighbor geographic path through
-    remaining unchecked items (prioritizing Last-Chance missables).
-  • Click any pin to inspect full details, check/uncheck directly, edit the
-    item, or click "Move Pin on Map" to save exact custom X/Y coordinates.
-  • Click "Load Custom Map..." anytime to swap in an official hi-res Leonida
-    map image once GTA 6 releases!
+[DONE] WELCOME & INSTRUCTIONAL GUIDE TAB + PAYPAL SUPPORT BANNER
+  • Default starting tab walks new users through the 4-step dynamic free roam
+    loop, Psycho Rating Scale (1/5–5/5), 15-Slot Save File Architecture,
+    Snapmatic Explore warnings, and power features.
+  • Embedded PayPal donate banner & quick-start launchpad buttons.
 
 [DONE] #5 — BUILT-IN DATABASE EDITOR & COMMUNITY PACK IMPORT/EXPORT
   • "+ Add Item" button (top bar & Database tab) and "Edit" button on every
-    checklist card & map pin to add or refine items in-app.
+    checklist card to add or refine items in-app.
   • Edits save automatically to "gta6_database.json" beside GTA 6 100.exe
     without touching your profile checkmarks.
   • "Import Pack (.json)" merges community patches/DLC packs cleanly by ID.
   • "Export Custom Pack" & "Export Full DB" let you share discoveries easily.
   • "Reset to Default Guide" safely restores the built-in guide database.
 
-[DONE] #9 — CUSTOM THEMES, FONT SCALING & AUDIO NOTIFICATIONS
+[DONE] #9 — CUSTOM THEMES & ACCESSIBILITY FONT SCALING
   • Accessible via the "⚙ Settings" button in the top bar:
       - 4 Theme Presets: Vice Sunset Dark, Leonida Keys Light, High-Contrast
         Mode, and Midnight Stealth.
       - 4 Font Scaling Presets: Small (90%), Normal (100%), Large (115%),
         Extra Large (130%).
-      - Optional Synthesized Audio Chimes: distinct chimes for regular checkoff,
-        securing a Missable/Last-Chance item, and clearing ALL Last-Chance
-        missables in the current mission window!
 
 [DONE] BONUS REQUEST — PROTAGONIST CHARACTER TAGS & FILTER
   • Items with character-exclusive triggers, better rewards, or unique dialogue
@@ -51,11 +41,16 @@ NEWLY IMPLEMENTED IN v2.0 (COMPLETED!)
       - BOTH TOGETHER    (e.g., Balcony Meditation, Bank Vaults double bags,
                           Meditation Spots double count, Pool & Mini Golf)
   • Includes a dedicated Character Filter dropdown on the Free Roam Checklist
-    and full support inside the Database Editor & Interactive Map!
+    and full support inside the Database Editor!
 
 --------------------------------------------------------------------------------
 SAVED FOR GTA 6 PC LAUNCH (FUTURE v3.0 ROADMAP)
 --------------------------------------------------------------------------------
+
+1. TRUE INTERACTIVE LEONIDA MAP & REAL-COORDINATE SWEEP ROUTE
+   - Once the official GTA 6 map & exact in-game coordinates exist, integrate
+     an official hi-res Leonida map with accurate, verified pin locations and
+     a true shortest-path regional sweep optimizer.
 
 2. SUB-CHECKLIST EXPANSION FOR MULTI-ITEM TRACKERS
    - Expand multi-part items into expandable sub-checklists right inside each card:

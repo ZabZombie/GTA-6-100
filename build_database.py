@@ -14,10 +14,7 @@ Includes:
 """
 
 import json
-from collections import defaultdict
 from pathlib import Path
-
-from map_generator import assign_pin_coords
 
 
 CHARACTER_OPTIONS = [
@@ -379,8 +376,6 @@ def item(
     unavailable_stages: list | None = None,
     character_tag: str = "",
     character_note: str = "",
-    map_x: float | None = None,
-    map_y: float | None = None,
     is_custom: bool = False,
 ) -> dict:
     return {
@@ -404,8 +399,6 @@ def item(
         "unavailable_stages": unavailable_stages or [],
         "character_tag": character_tag,
         "character_note": character_note,
-        "map_x": map_x,
-        "map_y": map_y,
         "is_custom": is_custom,
     }
 
@@ -2135,23 +2128,13 @@ OFFICIAL_35_ITEMS = [
 
 
 def build_database(out_path: Path) -> dict:
-    # Apply character tags & deterministic geographic map pins
+    # Apply character tags
     all_items = CHECKLIST_ITEMS + OFFICIAL_35_ITEMS
-    by_region: dict[str, list[dict]] = defaultdict(list)
     for it in all_items:
         if it["id"] in CHARACTER_TAGS_BY_ID:
             tag, note = CHARACTER_TAGS_BY_ID[it["id"]]
             it["character_tag"] = tag
             it["character_note"] = note
-        by_region[it["region"]].append(it)
-
-    for region, reg_items in by_region.items():
-        total = len(reg_items)
-        for idx, it in enumerate(reg_items):
-            if it["map_x"] is None or it["map_y"] is None:
-                mx, my = assign_pin_coords(region, idx, total)
-                it["map_x"] = mx
-                it["map_y"] = my
 
     db = {
         "meta": {
@@ -2178,7 +2161,6 @@ def build_database(out_path: Path) -> dict:
     max_stage = len(MISSIONS) - 1
     for i in CHECKLIST_ITEMS + OFFICIAL_35_ITEMS:
         assert 0 <= i["start_stage"] <= i["end_stage"] <= max_stage, f"Invalid stages on {i['id']}"
-        assert 0.0 <= i["map_x"] <= 1.0 and 0.0 <= i["map_y"] <= 1.0, f"Invalid map coords on {i['id']}"
 
     tagged_cnt = sum(1 for i in all_items if i["character_tag"])
     out_path.write_text(json.dumps(db, indent=2, ensure_ascii=False), encoding="utf-8")

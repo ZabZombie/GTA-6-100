@@ -10,7 +10,6 @@ python -m PyInstaller `
   --icon "gta6_100.ico" `
   --add-data "gta6_database.json;." `
   --add-data "gta6_100.ico;." `
-  --add-data "leonida_map.png;." `
   --collect-data customtkinter `
   --exclude-module numpy `
   --exclude-module psutil `

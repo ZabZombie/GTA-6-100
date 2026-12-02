@@ -1,19 +1,16 @@
 """
-Database Query Engine, Database Editor / Pack Import-Export,
-Route Optimizer & Persistent Profile Manager for GTA 6 True 100% Companion (v2.0).
+Database Query Engine, Database Editor / Pack Import-Export &
+Persistent Profile Manager for GTA 6 True 100% Companion (v2.0).
 """
 
 from __future__ import annotations
 
 import json
-import math
 import re
 import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-
-from map_generator import assign_pin_coords
 
 
 TIME_SORT_ORDER = {
@@ -28,9 +25,35 @@ TIME_SORT_ORDER = {
 DEFAULT_UI_SETTINGS: dict[str, Any] = {
     "theme_name": "Vice Sunset Dark",
     "font_scale": "Normal (100%)",
-    "sound_enabled": True,
-    "custom_map_path": "",
 }
+
+KNOWN_REGIONS: list[str] = [
+    "Key Lento",
+    "SW Key Lento",
+    "Abismo / Key Lento",
+    "Surrounding Keys",
+    "Shoeless / Gloriana",
+    "Grassrivers / Hamlet",
+    "Grassrivers",
+    "Keys / Grassrivers",
+    "Starlet Motel",
+    "Port Gellhorn",
+    "Kelly County",
+    "Kelly / Ambrosia",
+    "Lake Leonida",
+    "Bayside Apt.",
+    "Vice City",
+    "Vice City / Little Cuba",
+    "Vice Beach",
+    "Vice Beach / Capri",
+    "Capri",
+    "Lummox County",
+    "Ocean Beach",
+    "Ambrosia",
+    "Mount Kalaga",
+    "Kalaga / Keys",
+    "Statewide",
+]
 
 
 def get_app_dir() -> Path:
@@ -70,10 +93,6 @@ def _normalize_item(it: dict[str, Any]) -> dict[str, Any]:
     it.setdefault("cutoff_text", "")
     it.setdefault("reward", "")
     it.setdefault("source_section", "Custom Entry")
-    if it.get("map_x") is None or it.get("map_y") is None:
-        mx, my = assign_pin_coords(it.get("region", "Statewide"), 0, 1)
-        it["map_x"] = mx
-        it["map_y"] = my
     return it
 
 
@@ -148,18 +167,6 @@ def delete_database_item(
     if existing_bucket is None:
         return False
     db[existing_bucket].pop(idx)
-    save_database_override(db, db_save_path)
-    return True
-
-
-def update_item_coords(
-    db: dict[str, Any], item_id: str, map_x: float, map_y: float, db_save_path: Path | None = None
-) -> bool:
-    _, _, it = find_item_in_db(db, item_id)
-    if it is None:
-        return False
-    it["map_x"] = round(max(0.01, min(0.99, map_x)), 4)
-    it["map_y"] = round(max(0.01, min(0.99, map_y)), 4)
     save_database_override(db, db_save_path)
     return True
 
@@ -406,43 +413,6 @@ def get_window_items(
         )
 
     return results
-
-
-def compute_sweep_route(
-    items: list[dict[str, Any]], checked_items: dict[str, bool], current_stage: int
-) -> list[dict[str, Any]]:
-    """
-    Nearest-neighbor geographic sweep route across unchecked items (excluding Statewide inset
-    if localized items exist, starting from the highest-priority Last-Chance or southernmost pin).
-    """
-    unchecked = [it for it in items if not checked_items.get(it["id"], False)]
-    localized = [it for it in unchecked if it["region"] != "Statewide"]
-    targets = localized if len(localized) >= 2 else unchecked
-    if len(targets) < 2:
-        return targets
-
-    # Start from a Last-Chance missable if present, else closest to bottom-center (Keys/start)
-    remaining = list(targets)
-    remaining.sort(
-        key=lambda x: (
-            0 if (x["is_missable"] and x["end_stage"] == current_stage) else (1 if x["is_missable"] else 2),
-            -float(x.get("map_y", 0.5)),
-            float(x.get("map_x", 0.5)),
-        )
-    )
-    route = [remaining.pop(0)]
-    while remaining:
-        cur = route[-1]
-        cx, cy = float(cur.get("map_x", 0.5)), float(cur.get("map_y", 0.5))
-        best_idx = min(
-            range(len(remaining)),
-            key=lambda i: math.hypot(
-                float(remaining[i].get("map_x", 0.5)) - cx,
-                float(remaining[i].get("map_y", 0.5)) - cy,
-            ),
-        )
-        route.append(remaining.pop(best_idx))
-    return route
 
 
 def get_available_regions_for_stage(
